@@ -62,6 +62,7 @@ Skill が書いた直後のファイルを読むので、ここでのエラー�
 | `ENCRYPTED_PDF` | 暗号化されていて reader が読めない（reader に `password` 引数は無い） | `false` | 読み戻しは**未実施**として Publish Report に書く（「読み戻し済み」と名乗らない） |
 | `DOC_NOT_FOUND` | 出力のパスにファイルが無い | `false` | writer に渡した `outputPath` と同じ絶対パスかを確かめる |
 | `RENDERER_NOT_AVAILABLE` | `render_page` の描画の部品 `@hyzyla/pdfium` が無い | `true` | 目視の確認は**未実施**として書く。部品を入れれば同じプロセスで通る |
+| `RENDERER_LIMIT_EXCEEDED` | `render_page` に 4 GiB 以上のファイルを渡した（reader 0.26.0〜）。描画の部品の限界で、大きさの上限を上げても通らない | `false` | 目視の確認は**未実施**として書く。再試行しない |
 | `INTERNAL_ERROR` | reader の故障 | `false` | 読み戻しは未実施として書き、利用者へ報告 |
 
 エラーではなく成功応答の中で「読めなかった」が返ることもある（`scope` の `failed`、
