@@ -46,9 +46,10 @@ reader 0.19.0・writer 0.23.3・verify 0.33.0・spec 0.12.0 から）。ツー�
 | `INVALID_ARGUMENT`（`detail.reason: OUTPUT_EXISTS`） | `outputFile` と同じ名前のファイルが出力フォルダーにある（writer 0.35.0〜） | `true` | 別の名前にするか、利用者の了解を得て `overwrite: true` を付ける（勝手に付けない） |
 | `Input validation error: … "outputPath" was removed in 0.35.0`（`code` なし） | 古い引数 `outputPath`・`outputDir` を渡した | — | `outputFile`（`split_pdf` は `outputFolder`）に直して再試行 |
 | `ENCRYPTED_PDF` | 暗号化入力 | `false` | 復号済みファイルの用意を依頼（writer は復号も `password` 引数も持たない）。v0.24.0 から `detail.keyDerived` が付く: `true`（空の利用者パスワードで開ける）なら writer の外で復号すれば編集でき、読むだけなら reader・verify がそのまま読める。`false` なら利用者パスワードでの復号が要る。**v0.24.0 から暗号化を署名より先に確かめる**ので、署名付きの暗号化文書は `SIGNED_PDF` ではなくこれになる（`preserveSignatures` で再試行しない） |
-| `FILE_TOO_LARGE` | 入力 100MB 超 | `false` | 分割（split_pdf は入力側なので不可）や元データの縮小を相談 |
+| `FILE_TOO_LARGE` | 入力がサーバーの上限を超えている。上限は既定で 200 MiB、環境変数 `PDF_WRITER_MAX_FILE_SIZE_MB`（MiB）で変えられる（writer 0.36.0〜。0.35.x までは 100 MiB 固定）。`merge_pdfs` は入力の合計にも同じ上限を当てる（`detail.reason: TOTAL_INPUT_SIZE`。`detail.sizeBytes` は合計） | `true`（0.36.0〜。0.35.x までは `false`） | **同じ呼び出しを繰り返さない**（設定を変えるまで通らない）。`detail.sizeBytes`・`detail.limitBytes` を利用者に示し、`next_actions` の `raise_size_limit` にある `example.env` の値を、サーバーを起動する設定に書いて再起動するよう依頼する。エージェントが設定を書き換えない。編集は入力の全体をメモリーに載せる（`hint`: 入力の約 2 倍、`merge_pdfs` は合計の約 2 倍）ことも伝える。上限を上げられないなら元データの縮小を相談する（`split_pdf` も入力に同じ上限が掛かるので、分割では回避できない） |
 | `UNSUPPORTED_PDF_FEATURE` | XFA フォーム等 | `false` | 対応不可と報告（XFA は ISO 32000-2 で非推奨・PDF/UA-1 7.15 で禁止） |
 | `INVALID_ARGUMENT` | 引数不正 | `true` | メッセージに違反フィールドが列挙される。修正して再試行。**tag_form_fields をタグ無し文書に当てた場合もこれ**（hint が create tagged / ensure_tagged へ誘導する） |
+| `INVALID_ARGUMENT`（`fill_form` の `fields`・`tag_form_fields` の `labels` で、`detail.reason` が `UNKNOWN_FIELD`・`VALUE_TYPE_MISMATCH`・`UNKNOWN_OPTION`・`FIELD_NOT_FILLABLE`） | フォームの引数が文書と合わない（writer 0.36.0〜。0.35.x までは `INTERNAL_ERROR`）。順に、フォームに無いフィールド名／値の型が違う（テキストに真偽値、チェックボックスに文字列など）／フィールドに無い選択肢／記入できないフィールド（署名・押しボタン）。`detail.field` が渡した名前 | `true` | `UNKNOWN_FIELD` は `detail.availableFields`（`{ name, kind }` の配列）、`UNKNOWN_OPTION` は `detail.availableOptions` から正しい名前を選んで再試行する（下の「フォームフィールド名の発見」）。どのフィールドを指すのかが決まらないときは利用者に確かめる。`FIELD_NOT_FILLABLE` はそのフィールドを `fields` から外す（署名フィールドに値は書けない） |
 | `INVALID_ARGUMENT`（`ensure_pdfa(flavour: "pdfa-4"/"pdfa-4f")` で、`next_actions[0].action` が `retry_with_flavour`・`example.flavour` が `pdfa-3b`） | 入力が PDF/UA-1 を宣言していて、PDF/A-4 の PDF 2.0 ヘッダーと両立しない（v0.24.0〜） | `true` | `example` の `pdfa-3b` に**黙って切り替えない**。SKILL.md Phase 0 の組み合わせの表に戻る（-3b + PDF/UA-1 に倒すか、PDF 2.0 で作り直して PDF/UA-2 + PDF/A-4 にするかを利用者に選ばせる） |
 | `INVALID_ARGUMENT`（`ensure_pdfa(flavour: "pdfa-3b")` で、`next_actions[0].action` が `retry_with_flavour`・`example.flavour` が `pdfa-4`） | 入力が PDF 2.0 で、PDF/A-3 の `%PDF-1.n` ヘッダーと両立しない（PDF/UA-2 の入力は v0.27.0〜、タグ無しは v0.28.0〜）。エラーの文に入力の版と宣言が入る | `true` | `example` の `pdfa-4` に**黙って切り替えない**。目標が PDF/A-3b なら PDF 1.7 で作り直す、PDF/A-4 でよいなら `pdfa-4`（添付があれば `pdfa-4f`）にする、を利用者に選ばせる。writer は版を下げない |
 | `INVALID_ARGUMENT`（`merge_pdfs` で、`next_actions[0].example` が `{ "pdfVersion": "2.0" }`） | 入力に PDF 2.0 と PDF 1.x が混ざっている（v0.28.0〜）。エラーの文に入力ごとの版が入る。`pdfVersion: "1.7"` を渡して PDF 2.0 の入力があっても同じ | `true` | `pdfVersion: "2.0"` は明示した変換（Info の題名などは XMP に移り、trailer `/ID` が付く）。PDF/A-3b を目標にしている案件では -3b を名乗れなくなるので**黙って従わない**。PDF 1.x の入力だけで結合するか、2.0 にするかを利用者に選ばせる |
@@ -67,6 +68,7 @@ Skill が書いた直後のファイルを読むので、ここでのエラー�
 | `ENCRYPTED_PDF` | 暗号化されていて reader が読めない（reader に `password` 引数は無い） | `false` | 読み戻しは**未実施**として Publish Report に書く（「読み戻し済み」と名乗らない） |
 | `DOC_NOT_FOUND` | 出力のパスにファイルが無い | `false` | writer の応答の `path` と同じパスを渡したかを確かめる |
 | `INVALID_ARGUMENT`（`detail.reason` が `LOCATIONS_NOT_SET`・`OUTSIDE_LOCATIONS`） | reader の読むフォルダーが設定されていない、または出力フォルダーが reader の設定に入っていない（reader 0.35.0〜） | `true` | 読み戻しは**未実施**として書き、利用者に reader の設定（3 サーバー共通の設定ファイルなら 1 か所）を依頼する |
+| `FILE_TOO_LARGE` | 出力が reader の上限（既定 200 MiB。`PDF_READER_MAX_FILE_SIZE_MB`）を超えていて、全体を読む読み（`pages` なしの `read_text`、`extract_structured_text`、`summarize` など）を断られた | `true` | `next_actions` に `pages` を付けた呼び出しがあればそれに従う（必要な範囲だけを読む読みに上限は掛からない）。全体の読み戻しが要るなら、利用者に `raise_size_limit` の設定を依頼する。読めなかった範囲は**未実施**として書く |
 | `RENDERER_NOT_AVAILABLE` | `render_page` の描画の部品 `@hyzyla/pdfium` が無い | `true` | 目視の確認は**未実施**として書く。部品を入れれば同じプロセスで通る |
 | `RENDERER_LIMIT_EXCEEDED` | `render_page` に 4 GiB 以上のファイルを渡した（reader 0.26.0〜）。描画の部品の限界で、大きさの上限を上げても通らない | `false` | 目視の確認は**未実施**として書く。再試行しない |
 | `INTERNAL_ERROR` | reader の故障 | `false` | 読み戻しは未実施として書き、利用者へ報告 |
@@ -80,6 +82,7 @@ Skill が書いた直後のファイルを読むので、ここでのエラー�
 |---|---|---|---|
 | `VERAPDF_NOT_FOUND` / `VERAPDF_NOT_AVAILABLE` | veraPDF が無いか動かない | `true` | `PDF_VERIFY_VERAPDF` の設定を案内する。`engine: "native"` は検査サブセットなので、conformance 水準の判定は**保留**（SKILL.md Phase 3 の 4） |
 | `VERAPDF_NO_RESULT` | veraPDF は動いたが結果を返さなかった | `false` | 合格でも故障でもない。conformance 水準の判定は**保留**として書く |
+| `FILE_TOO_LARGE` | 出力が verify の上限を超えている。上限は既定で 200 MiB、`PDF_VERIFY_MAX_FILE_SIZE_MB`（MiB）で変えられる（verify 0.37.0〜。0.36.x までは 100 MiB 固定で `retryable: false`）。verify は全ツールがファイルの全体を読むので、回避できるツールは無い | `true` | 採点は**未実施**として書く（合格とも違反とも書かない）。利用者に `next_actions` の `raise_size_limit`（`example.env`）の設定とサーバーの再起動を依頼し、その後に採点し直す。conformance 水準の案件は、採点できるまで納品しない |
 | `ENCRYPTED_PDF` | 暗号化されているので判定しなかった。veraPDF のある環境の暗号化文書と、v0.35.0 からは**鍵を導けない暗号化文書の PDF/A 判定（エンジンにかかわらず）** | `true` | 鍵を導けない文書なら `next_actions` が `password` を付けた `validate_conformance` を案内する。パスワードを知っていれば渡して再試行。知らなければ PDF/A の判定は**未実施**として書く（「違反あり」とも書かない）。PDF/A はそもそも暗号化を許さない（ISO 19005）ので、鍵を導ける文書でも veraPDF の実行は未実施として書く |
 | `WRONG_PASSWORD` | パスワードが誤っているか、Standard 以外のセキュリティハンドラ | `true` | 利用者にパスワードを確かめる |
 | `INVALID_PDF` | 出力が構造の条文に反していて読めない | `false` | **構造の違反という所見**として扱う（「採点できなかった」に入れない）。納品しない |
@@ -101,6 +104,11 @@ Skill が書いた直後のファイルを読むので、ここでのエラー�
 ## フォームフィールド名の発見
 
 `fill_form` / `tag_form_fields` で**存在しないフィールド名**を指定すると、エラーに
-実在する全フィールド名と型が列挙される。フィールド一覧の専用ツールは不要 —
-わざと軽い誤指定をするのではなく、まず reader の `inspect_annotations` で観測するか、
-エラーが出たらその列挙を使う。
+実在するフィールド名と型が入る。writer 0.36.0 からは `code` が `INVALID_ARGUMENT`・
+`detail.reason` が `UNKNOWN_FIELD` で、一覧は `detail.availableFields`（`{ name, kind }` の配列。
+`kind` は `text`・`checkbox`・`dropdown`・`radio` など）にある。一覧は最初の 1,000 個までで、
+全体の数は `detail.count` に入る。`error` の文にも同じ一覧が並ぶが、文ではなく `detail` を読む。
+0.35.x までは `code` が `INTERNAL_ERROR` で、一覧は `error` の文から読む。
+
+フィールド一覧の専用ツールは不要 — わざと軽い誤指定をするのではなく、まず reader の
+`inspect_annotations` で観測するか、エラーが出たらその一覧を使う。
