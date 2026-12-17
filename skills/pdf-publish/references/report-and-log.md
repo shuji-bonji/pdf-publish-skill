@@ -99,8 +99,8 @@ PDF 専門 LLM（family の北極星）の学習データになる。
   "intent": "月次報告書を PDF/UA で PDF 化",          // 要求の要旨（PII を含めない）
   "gate": "conformance",
   "tool_calls": [
-    { "tool": "create_markdown_pdf", "args_shape": ["markdown", "title", "drawTitle", "tagged", "lang", "fontPath", "outputPath"] },
-    { "tool": "tag_form_fields", "args_shape": ["inputPath", "labels(3)", "outputPath"] }
+    { "tool": "create_markdown_pdf", "args_shape": ["markdown", "title", "drawTitle", "tagged", "lang", "fontPath", "outputFile"] },
+    { "tool": "tag_form_fields", "args_shape": ["inputPath", "labels(3)", "outputFile"] }
   ],
   "readback": { "text_ok": true, "fonts_embedded": true, "tags_ok": true,
                 "input_match": true, "features_present": ["attachment"] },

@@ -14,8 +14,12 @@ PDF family の出力（納品）パイプラインを担う Skill。pdf-trust �
 
 1. 合否判定は verify のみ。verify 未接続のまま「準拠 PDF です」と納品しない
 2. 根拠（どのツールの何の結果か）をレポートに必ず明示する
-3. **パスは常に絶対パスで、writer には必ず `outputPath` を渡す** — 省略すると PDF が
-   base64 で返り、数 MB の PDF で応答上限を溢れさせる（3.9MB → 530 万文字の実測あり）
+3. **writer には必ず `outputFile` を渡す** — 省略すると PDF が base64 で返り、数 MB の PDF で
+   応答上限を溢れさせる（3.9MB → 530 万文字の実測あり）。`outputFile` は**出力フォルダー
+   （`PDF_OUTPUT_DIR`）からの相対のファイル名**（`report.pdf`・`2026/report.pdf`）で、絶対パスと
+   `..` は断られる（writer 0.35.0〜。それまでの `outputPath` は受け付けない）。入力のパスは、
+   設定された入力フォルダー・出力フォルダーの中の絶対パスか、そこからの相対パスで渡す。
+   書いたファイルの絶対パスは応答の `path` に入るので、読み戻しと採点にはその値を渡す
 4. writer・reader・verify のエラーは同じ形で構造化されている（`code` / `retryable` /
    `next_actions`。family の規約 §2.3）。文字列を読んで推測せず、`code` で分岐し
    `next_actions` の指示に従う。**読み戻しや採点のエラーを「未実施」と「所見」に分ける**
@@ -34,6 +38,14 @@ PDF family の出力（納品）パイプラインを担う Skill。pdf-trust �
 | pdf-verify-mcp (**v0.35.0+ 推奨**) | 品質ゲート案件では**必須** | identify_conformance / validate_conformance（veraPDF 委譲）/ verify_integrity。v0.20.0 から報告の先頭に `scope`（判定の射程）が入る。**v0.29.0 から `violations[]` は 200 件で切られる**（`violationsTruncated: { returned, total }` が付く）。違反の**数**は配列の長さではなく `failedRules` で取る（下記「差分採点」）。**v0.35.0 から、鍵を導けない暗号化文書の PDF/A 判定はエンジンにかかわらず `ENCRYPTED_PDF`**（v0.34.x までは veraPDF の無い環境で、読めなかった XMP・OutputIntent を違反として返していた） |
 | pdf-reader-mcp (**v0.20.0+ 推奨**) | 推奨 | 読み戻し（テキスト抽出・論理順抽出・フォント・タグ・メタデータの観測）。**v0.14.0 から `read_text` / `extract_structured_text` の応答に `scope`（どこまで読んだか）が入り、行われなかった読みの項目は `null` になる** —— 読み戻せたかどうかはここで決まる。**v0.20.0 から `get_metadata` が XMP も読む**（PDF 2.0 の出力の題名・日付） |
 | pdf-spec-mcp | 任意 | 違反時の ISO 32000 / 14289 条項の根拠引用。**ISO 19005（PDF/A）は収録外**なので PDF/A の条文は引けない（T2） |
+
+**3 サーバーとも、読み書きするフォルダーの設定が必須**（writer 0.35.0〜、reader 0.35.0〜、
+verify 0.36.0〜）。設定は利用者がサーバーの起動時に行う: 環境変数 `PDF_INPUT_DIRS`（読むフォルダー）と
+`PDF_OUTPUT_DIR`（writer が書くフォルダー）、または 3 サーバー共通の
+`~/.config/pdf-agent-stack/config.json`（`inputDirs`・`outputDir`）。設定が無いと、ファイルのパスを取る
+呼び出しはすべて `INVALID_ARGUMENT`（`detail.reason: LOCATIONS_NOT_SET`）で断られ、`initialize` の
+`instructions` は `IMPORTANT — NOT CONFIGURED` で始まる。このときは利用者に設定を依頼して停止する
+（別のパスを試して回り込まない）。エージェントが設定を書き換えることはしない。
 
 pdf-writer-mcp が未接続なら成立しない。`npx @shuji-bonji/pdf-writer-mcp@latest` の接続を
 案内して停止する。品質ゲート水準 `conformance`（後述）の案件で pdf-verify-mcp が無い場合も
@@ -139,7 +151,7 @@ verify v0.20.0+ は全ツールの報告の先頭に `scope` を返す。**自�
      houki 系の MCP（houki-research Skill）の仕事
 5. **入力が署名済みか** → 編集すると署名は必ず無効化される。利用者の明示了解を得てから
    `allowBreakingSignatures: true` を付ける（勝手に付けない）
-6. **納品先**（絶対パス）と、**実行ログ**（JSONL）を残すか →
+6. **納品先**（出力フォルダーの中のファイル名。`outputFile` に渡す）と、**実行ログ**（JSONL）を残すか →
    [references/report-and-log.md](references/report-and-log.md)
 7. 再現性が要る（差分比較・キャッシュ）なら `SOURCE_DATE_EPOCH` の利用を提案する
 
@@ -394,6 +406,8 @@ v0.29.0 から一覧は 200 件で切られ（`violationsTruncated`）、200 件
   `ensure_pdfa` を掛けた後は、自分が書いた宣言を読み返しているに過ぎない）
 - **編集案件で入力を採点せずに出力だけ採点すること**（壊した責任の所在が消える）
 - 利用者の了解なしの `allowBreakingSignatures` / `allowBreakingTags`
-- `outputPath` 省略での大きな PDF 生成（base64 溢れ）
+- `outputFile` 省略での大きな PDF 生成（base64 溢れ）
+- 既にあるファイルへの、利用者の了解なしの `overwrite: true`（writer 0.35.0 から、同じ名前の
+  ファイルがあると `INVALID_ARGUMENT`・`detail.reason: OUTPUT_EXISTS` で断られる）
 - 内容（文章そのもの）の品質保証 — このパイプラインが保証するのは構造・準拠性・
   抽出可能性であって、文章の正しさではない

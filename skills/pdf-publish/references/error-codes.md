@@ -37,9 +37,14 @@ reader 0.19.0・writer 0.23.3・verify 0.33.0・spec 0.12.0 から）。ツー�
 | `SIGNED_PDF`（`ensure_pdfa(flavour: "pdfa-4"/"pdfa-4f")` で） | 署名済み・かつ入力が PDF 1.7 | `true` | **PDF/A-4 は `%PDF-2.n` を要求するが、増分更新はファイル先頭のヘッダを書き換えられない**（書き換えれば署名が壊れる）。`preserveSignatures` を外して再署名するか、**-3b に倒す**かを利用者に選ばせる。writer が黙って版を上げることはない |
 | `TAGGED_PDF` | タグ付き文書を壊す操作（flatten 等） | `true` | 原則**代替案を先に出す**（flatten せず対話フォームのまま納品 + tag_form_fields で準拠化）。それでも必要なら利用者確認 → `allowBreakingTags: true` + レポートに「PDF/UA 非準拠になった」と明記 |
 | `FONT_REQUIRED` | 標準フォント（Helvetica）で書けない字 × フォント未指定。v0.26.0 からは、WinAnsiEncoding に符号の無い U+0100 以上の字（日本語・`ł`・`✔` など）だけ。v0.25.x までは U+0100 以上の字すべてで、`“` `”` `–` `—` `€` `…` `™` も断られていた | `true` | `fontPath`（Noto Sans JP SubsetOTF/JP 推奨）か `PDF_WRITER_FONT` を案内して再試行。v0.26.0 から、原因の字が `detail.characters`（`U+XXXX` の配列）と `detail.count` に入る。どの字でフォントが要るのかを利用者に示すときは、`error` の文ではなく `detail` を使う |
-| `FONT_NOT_FOUND` | フォントのパス誤り | `true` | 絶対パスか・実在するかを確認して再試行 |
+| `FONT_NOT_FOUND` | フォントのパス誤り | `true` | 入力フォルダーの中に実在するかを確認して再試行 |
 | `MISSING_GLYPH` | フォント未収録文字（標準フォントでは、WinAnsiEncoding に符号の無い U+0100 未満の字。制御文字・U+007F〜U+009F） | `true` | 利用者に方針確認: 別フォント / `onMissingGlyph: "replace"`（`〓` に置き換える。フォントに `〓` が無ければ `?`。標準フォントでは必ず `?`）/ `"ignore"`（空白を描く）。replace・ignore で進めた場合は warnings をレポートに転記。原因の字は v0.26.0 から `detail.characters`（`U+XXXX`、最大 1,000 字）と `detail.count`（全体の数）に入る。`error` の文は 10 字で切れるので、利用者に示す字の一覧は `detail` から作る |
-| `DOC_NOT_FOUND` | 入力 PDF のパス誤り | `false` | 絶対パスか・実在するかを確認する。相対パスは受け付けない（`INVALID_ARGUMENT`） |
+| `DOC_NOT_FOUND`（`detail.reason: NOT_FOUND_IN_LOCATIONS`） | 入力のパスが、設定されたフォルダーのどこにも無い（writer 0.35.0〜。相対パスは入力フォルダー・出力フォルダーから探す） | `false` | `detail.inputDirs`・`detail.outputDir` を見て、ファイル名とフォルダーを利用者に確かめる |
+| `INVALID_ARGUMENT`（`detail.reason: LOCATIONS_NOT_SET`） | 読み書きするフォルダーが設定されていない（writer 0.35.0〜） | `true` | **利用者に設定を依頼して停止する**（`PDF_INPUT_DIRS`・`PDF_OUTPUT_DIR`、または `detail.configPath` のファイル）。設定の後はクライアントの再起動が要る |
+| `INVALID_ARGUMENT`（`detail.reason: OUTSIDE_LOCATIONS`） | 入力のパスが設定されたフォルダーの外（絶対パス、`..` を含む相対パス、外を指すシンボリックリンク） | `true` | フォルダーの中のパスに直すか、利用者にフォルダーの追加を依頼する。**別のパスを探して回り込まない** |
+| `INVALID_ARGUMENT`（`detail.reason: INVALID_OUTPUT_NAME`） | `outputFile` が絶対パス、または `..` を含む（writer 0.35.0〜） | `true` | 出力フォルダーからの相対のファイル名に直して再試行 |
+| `INVALID_ARGUMENT`（`detail.reason: OUTPUT_EXISTS`） | `outputFile` と同じ名前のファイルが出力フォルダーにある（writer 0.35.0〜） | `true` | 別の名前にするか、利用者の了解を得て `overwrite: true` を付ける（勝手に付けない） |
+| `Input validation error: … "outputPath" was removed in 0.35.0`（`code` なし） | 古い引数 `outputPath`・`outputDir` を渡した | — | `outputFile`（`split_pdf` は `outputFolder`）に直して再試行 |
 | `ENCRYPTED_PDF` | 暗号化入力 | `false` | 復号済みファイルの用意を依頼（writer は復号も `password` 引数も持たない）。v0.24.0 から `detail.keyDerived` が付く: `true`（空の利用者パスワードで開ける）なら writer の外で復号すれば編集でき、読むだけなら reader・verify がそのまま読める。`false` なら利用者パスワードでの復号が要る。**v0.24.0 から暗号化を署名より先に確かめる**ので、署名付きの暗号化文書は `SIGNED_PDF` ではなくこれになる（`preserveSignatures` で再試行しない） |
 | `FILE_TOO_LARGE` | 入力 100MB 超 | `false` | 分割（split_pdf は入力側なので不可）や元データの縮小を相談 |
 | `UNSUPPORTED_PDF_FEATURE` | XFA フォーム等 | `false` | 対応不可と報告（XFA は ISO 32000-2 で非推奨・PDF/UA-1 7.15 で禁止） |
@@ -48,7 +53,7 @@ reader 0.19.0・writer 0.23.3・verify 0.33.0・spec 0.12.0 から）。ツー�
 | `INVALID_ARGUMENT`（`ensure_pdfa(flavour: "pdfa-3b")` で、`next_actions[0].action` が `retry_with_flavour`・`example.flavour` が `pdfa-4`） | 入力が PDF 2.0 で、PDF/A-3 の `%PDF-1.n` ヘッダーと両立しない（PDF/UA-2 の入力は v0.27.0〜、タグ無しは v0.28.0〜）。エラーの文に入力の版と宣言が入る | `true` | `example` の `pdfa-4` に**黙って切り替えない**。目標が PDF/A-3b なら PDF 1.7 で作り直す、PDF/A-4 でよいなら `pdfa-4`（添付があれば `pdfa-4f`）にする、を利用者に選ばせる。writer は版を下げない |
 | `INVALID_ARGUMENT`（`merge_pdfs` で、`next_actions[0].example` が `{ "pdfVersion": "2.0" }`） | 入力に PDF 2.0 と PDF 1.x が混ざっている（v0.28.0〜）。エラーの文に入力ごとの版が入る。`pdfVersion: "1.7"` を渡して PDF 2.0 の入力があっても同じ | `true` | `pdfVersion: "2.0"` は明示した変換（Info の題名などは XMP に移り、trailer `/ID` が付く）。PDF/A-3b を目標にしている案件では -3b を名乗れなくなるので**黙って従わない**。PDF 1.x の入力だけで結合するか、2.0 にするかを利用者に選ばせる |
 | `INVALID_ARGUMENT`（PDF/UA-2 の文書への `add_annotation` で、`next_actions[0].action` が `retry_with_alt_as_contents`） | `contents` と `alt` が違う値（v0.28.1〜）。ISO 14289-2 §8.9.4.2 は注釈の `Contents` と囲む構造要素の `Alt` を同じ値にすることを求める | `true` | 1 つの文を両方に使う（`alt` だけを渡せば `Contents` にも入る）。どちらの文にするかは利用者の意図を確かめる |
-| `INVALID_ARGUMENT`（`detail.reason` が `PERMISSION_DENIED`・`NOT_A_DIRECTORY` など） | 出力先に書けない（v0.24.0〜。v0.23.x は `INTERNAL_ERROR`）。`error` と `detail.path` が**出力のパス**を名指す | `true` | 書ける `outputPath` に変えるか、フォルダーの権限を直して再試行する。`detail.cause` に元の例外の文がある |
+| `INVALID_ARGUMENT`（`detail.reason` が `PERMISSION_DENIED`・`NOT_A_DIRECTORY` など） | 出力先に書けない（v0.24.0〜。v0.23.x は `INTERNAL_ERROR`）。`error` と `detail.path` が**出力のパス**を名指す | `true` | 書ける `outputFile` に変えるか、フォルダーの権限を直して再試行する。`detail.cause` に元の例外の文がある |
 | `INVALID_PDF` | 入力が ISO 32000 の構造の条文に反していて読めない | `false` | 入力の入手元に差し戻し。pdf-trust skill での受入監査を提案。**サーバーの故障ではない** |
 | `INTERNAL_ERROR` | 想定外 | `false` | 再試行せず、引数とエラーを添えて利用者へ報告（バグの可能性） |
 
@@ -60,7 +65,8 @@ Skill が書いた直後のファイルを読むので、ここでのエラー�
 |---|---|---|---|
 | `INVALID_PDF` | 出力が構造の条文に反していて読めない | `false` | **writer が壊れたファイルを書いた**ということ。納品しない。writer の操作・引数とエラーを添えて利用者へ報告し、Phase 3 には進まない |
 | `ENCRYPTED_PDF` | 暗号化されていて reader が読めない（reader に `password` 引数は無い） | `false` | 読み戻しは**未実施**として Publish Report に書く（「読み戻し済み」と名乗らない） |
-| `DOC_NOT_FOUND` | 出力のパスにファイルが無い | `false` | writer に渡した `outputPath` と同じ絶対パスかを確かめる |
+| `DOC_NOT_FOUND` | 出力のパスにファイルが無い | `false` | writer の応答の `path` と同じパスを渡したかを確かめる |
+| `INVALID_ARGUMENT`（`detail.reason` が `LOCATIONS_NOT_SET`・`OUTSIDE_LOCATIONS`） | reader の読むフォルダーが設定されていない、または出力フォルダーが reader の設定に入っていない（reader 0.35.0〜） | `true` | 読み戻しは**未実施**として書き、利用者に reader の設定（3 サーバー共通の設定ファイルなら 1 か所）を依頼する |
 | `RENDERER_NOT_AVAILABLE` | `render_page` の描画の部品 `@hyzyla/pdfium` が無い | `true` | 目視の確認は**未実施**として書く。部品を入れれば同じプロセスで通る |
 | `RENDERER_LIMIT_EXCEEDED` | `render_page` に 4 GiB 以上のファイルを渡した（reader 0.26.0〜）。描画の部品の限界で、大きさの上限を上げても通らない | `false` | 目視の確認は**未実施**として書く。再試行しない |
 | `INTERNAL_ERROR` | reader の故障 | `false` | 読み戻しは未実施として書き、利用者へ報告 |
