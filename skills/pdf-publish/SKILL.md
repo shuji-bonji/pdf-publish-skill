@@ -1,6 +1,6 @@
 ---
 name: pdf-publish
-description: PDF の生成・編集から納品までを品質ゲート付きで編成する出力パイプライン。pdf-writer-mcp で書き、pdf-reader-mcp で読み戻し、pdf-verify-mcp で機械採点（veraPDF）する write → read-back → verify ループを回し、Publish Report 付きで納品する。ユーザーが「PDF にして納品」「PDF/UA で作って」「アクセシブルな PDF」「タグ付き PDF の生成」「電帳法対応の PDF」「データを添付した PDF/A-3」「PDF/A-4 で作って」「PDF/UA-2 で作って」「品質保証付きで PDF を作って」「PDF を作って検証まで」「フォームを PDF/UA 準拠に」などに言及したら、単発の writer ツール呼び出しで済ませず必ずこの Skill を使う。pdf-trust（受入監査）の対になる送り出し側。
+description: PDF を作って（生成・編集して）品質を確かめてから納品するときに使う。「PDF にして納品」「PDF/UA で作って」「アクセシブルな PDF」「PDF/A-4 で作って」「PDF を作って検証まで」では、単発の writer ツール呼び出しで済ませず必ずこの Skill を使う。pdf-writer-mcp で書き、pdf-reader-mcp で読み戻し、pdf-verify-mcp で機械採点（veraPDF）する write → read-back → verify ループを回し、Publish Report 付きで納品する。「タグ付き PDF の生成」「電帳法対応の PDF」「データを添付した PDF/A-3」「PDF/UA-2 で作って」「品質保証付きで PDF を作って」「フォームを PDF/UA 準拠に」にも使う。pdf-trust（受入監査）の対になる送り出し側。
 ---
 
 # pdf-publish — 品質ゲート付き PDF 出力パイプライン
