@@ -50,7 +50,7 @@ veraPDF 1.30.0 の `pdfua-2` は 1,728 規則）。PDF/UA-1 とは条番号が�
 | `6.2.4.3-2`（DeviceRGB に DefaultRGB も OutputIntent も無い） | 色空間が device-dependent のまま | **`ensure_pdfa`**（sRGB の OutputIntent を catalog に追加。ICC を生成して埋め込む） | OutputIntent 辞書は ISO 32000-1 Table 365 / §14.11.5 |
 | `6.6.4-1`（PDF/A Identification が無い） | XMP に pdfaid が無い | **`ensure_pdfa`** | — |
 | フォント非埋め込み | 標準フォント（Helvetica）使用 | `fontPath` を指定して**再生成**（`ensure_pdfa` では直らない） | ISO 32000-1 §9.9 |
-| 暗号化されている | 入力が暗号化 PDF | writer は復号を持たない。復号済みファイルを用意する | — |
+| 暗号化されている | 入力が暗号化 PDF | writer は復号を持たない。署名辞書の無い入力なら、復号済みファイルの用意を利用者に依頼する。署名辞書のある入力には復号を勧めない（復号はファイル全体の書き換えで、`/ByteRange` が指すバイトが残らない。SKILL.md の「署名辞書のある入力の編集」） | ISO 32000-2 §12.8.1 |
 
 **`ensure_pdfa` で直るのは上 3 件だけ。** フォント・暗号化・JavaScript・LZW は直らないので、
 **`ensure_pdfa` を掛けても COMPLIANT にならないケースは普通にある**（実測で通ったのは

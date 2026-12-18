@@ -30,7 +30,15 @@
 - validate_conformance（**第三者採点**）pdfua-1 → **COMPLIANT (106/106)** — engine: verapdf
 - 宣言と採点の差分: **一致**（乖離があればここに明記する）
 - （編集案件）入力の採点との差分: 1 違反 → 0 違反（修復が効いた）
-- （署名済み入力を編集した場合）verify_integrity: 署名は意図どおり無効化
+- （署名辞書のある入力を編集した場合）verify_signatures の前後（前 = 利用者が渡した元のファイル、後 = 出力）:
+
+  | 署名 | 前の verdict | 後の verdict | 編集の道 |
+  |---|---|---|---|
+  | Signature1 | VALID | VALID | preserveSignatures（増分更新） |
+  | 文書タイムスタンプ | VALID | VALID | 同上 |
+
+  ※ 署名が有効かどうかは、この表の `verdict` を引用して書く。地の文で「署名を保持した」とは書かない。
+  `preserveSignatures` で前が VALID・後が VALID でない署名があれば、納品しない（SKILL.md の「署名辞書のある入力の編集」）
 
 ## warnings（writer からの事実報告・全件）
 

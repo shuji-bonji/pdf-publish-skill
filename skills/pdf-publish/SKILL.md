@@ -34,7 +34,7 @@ PDF family の出力（納品）パイプラインを担う Skill。pdf-trust �
 
 | MCP | 必須/任意 | 役割 |
 |---|---|---|
-| pdf-writer-mcp (v0.35.0+ / **v0.36.0+ 推奨**) | **必須** | 生成（Tier 0）・編集（Tier A/B）・PDF/UA 修復のすべて。**PDF/A-3b の器付け（`ensure_pdfa`）は v0.15.0 から・PDF/A-4 / -4f と PDF 2.0 出力は v0.16.0 から・`declarationRisks`（測ると落ちると分かっている宣言）は v0.17.0 から・`ensure_tagged` が成功時にも CLAIMS … NOT checked の warning を返すのは v0.21.1 から・生成 3 ツールの `drawTitle` は v0.23.0 から・PDF/UA を宣言した入力への `ensure_pdfa`（-4 / -4f）の拒否と、応答の `previousDeclaration`（`wasDeclared` を置き換えた）は v0.24.0 から・標準フォントで WinAnsiEncoding の字（`“` `—` `€` など）を受け付け、`FONT_REQUIRED`・`MISSING_GLYPH` が原因の字を `detail.characters` に返すのは v0.26.0 から・`tagged: true` と `pdfVersion: "2.0"` で PDF/UA-2 を書き、PDF/UA-2 の入力に `pdfa-4` を通すのは v0.27.0 から・全ツールの結果の `output`（出力の版と宣言）と `merge_pdfs` の `pdfVersion`、PDF 2.0 の入力への `pdfa-3b` の拒否は v0.28.0 から・PDF/UA-2 の文書に足す注釈とウィジェットの `/Contents` を条文に合わせたのは v0.28.1 から・読み書きするフォルダーの設定が必須になり、出力を `outputFile`（出力フォルダーからの相対名）で渡すのは v0.35.0 から（この Skill の手順はこの形でしか通らない）・`FILE_TOO_LARGE` の上限を `PDF_WRITER_MAX_FILE_SIZE_MB` で変えられ、`fill_form`・`tag_form_fields` の引数の誤りを `INVALID_ARGUMENT` で返すのは v0.36.0 から** |
+| pdf-writer-mcp (v0.35.0+ / **v0.37.0+ 推奨**) | **必須** | 生成（Tier 0）・編集（Tier A/B）・PDF/UA 修復のすべて。**PDF/A-3b の器付け（`ensure_pdfa`）は v0.15.0 から・PDF/A-4 / -4f と PDF 2.0 出力は v0.16.0 から・`declarationRisks`（測ると落ちると分かっている宣言）は v0.17.0 から・`ensure_tagged` が成功時にも CLAIMS … NOT checked の warning を返すのは v0.21.1 から・生成 3 ツールの `drawTitle` は v0.23.0 から・PDF/UA を宣言した入力への `ensure_pdfa`（-4 / -4f）の拒否と、応答の `previousDeclaration`（`wasDeclared` を置き換えた）は v0.24.0 から・標準フォントで WinAnsiEncoding の字（`“` `—` `€` など）を受け付け、`FONT_REQUIRED`・`MISSING_GLYPH` が原因の字を `detail.characters` に返すのは v0.26.0 から・`tagged: true` と `pdfVersion: "2.0"` で PDF/UA-2 を書き、PDF/UA-2 の入力に `pdfa-4` を通すのは v0.27.0 から・全ツールの結果の `output`（出力の版と宣言）と `merge_pdfs` の `pdfVersion`、PDF 2.0 の入力への `pdfa-3b` の拒否は v0.28.0 から・PDF/UA-2 の文書に足す注釈とウィジェットの `/Contents` を条文に合わせたのは v0.28.1 から・読み書きするフォルダーの設定が必須になり、出力を `outputFile`（出力フォルダーからの相対名）で渡すのは v0.35.0 から（この Skill の手順はこの形でしか通らない）・`FILE_TOO_LARGE` の上限を `PDF_WRITER_MAX_FILE_SIZE_MB` で変えられ、`fill_form`・`tag_form_fields` の引数の誤りを `INVALID_ARGUMENT` で返すのは v0.36.0 から・署名辞書のある入力で `/ByteRange` の配置を数えて `detail.byteRanges` を返し、どの配列もファイルに合わない入力への `preserveSignatures` を断り、署名辞書のある暗号化入力に復号を案内しなくなったのは v0.37.0 から** |
 | pdf-verify-mcp (**v0.37.0+ 推奨**) | 品質ゲート案件では**必須** | identify_conformance / validate_conformance（veraPDF 委譲）/ verify_integrity。v0.20.0 から報告の先頭に `scope`（判定の射程）が入る。**v0.29.0 から `violations[]` は 200 件で切られる**（`violationsTruncated: { returned, total }` が付く）。違反の**数**は配列の長さではなく `failedRules` で取る（下記「差分採点」）。**v0.35.0 から、鍵を導けない暗号化文書の PDF/A 判定はエンジンにかかわらず `ENCRYPTED_PDF`**（v0.34.x までは veraPDF の無い環境で、読めなかった XMP・OutputIntent を違反として返していた）。**v0.36.0 から読むフォルダーの設定が必須**。**v0.37.0 から `FILE_TOO_LARGE` の上限を `PDF_VERIFY_MAX_FILE_SIZE_MB` で変えられ、`retryable: true` になる** |
 | pdf-reader-mcp (**v0.35.0+ 推奨**) | 推奨 | 読み戻し（テキスト抽出・論理順抽出・フォント・タグ・メタデータの観測）。**v0.14.0 から `read_text` / `extract_structured_text` の応答に `scope`（どこまで読んだか）が入り、行われなかった読みの項目は `null` になる** —— 読み戻せたかどうかはここで決まる。**v0.20.0 から `get_metadata` が XMP も読む**（PDF 2.0 の出力の題名・日付）。**v0.35.0 から読むフォルダーの設定が必須**（writer の出力フォルダーを reader の読むフォルダーに入れておく） |
 | pdf-spec-mcp | 任意 | 違反時の ISO 32000 / 14289 条項の根拠引用。**ISO 19005（PDF/A）は収録外**なので PDF/A の条文は引けない（T2） |
@@ -149,8 +149,19 @@ verify v0.20.0+ は全ツールの報告の先頭に `scope` を返す。**自�
      項目 2 の水準を決める。Publish Report には「電帳法に対応した」と書かない
      （書けるのは「PDF/A-3b を宣言し、veraPDF が適合と判定した」まで）。電帳法の要件の確認は
      houki 系の MCP（houki-research Skill）の仕事
-5. **入力が署名済みか** → 編集すると署名は必ず無効化される。利用者の明示了解を得てから
-   `allowBreakingSignatures: true` を付ける（勝手に付けない）
+5. **入力が署名辞書を持つか**（writer の `SIGNED_PDF`、署名辞書のある `ENCRYPTED_PDF`、
+   `inspect_signatures` などで見つかった署名）→ 下の「署名辞書のある入力の編集」の手順に従う。
+   どちらの道でも、署名が有効かどうかは Skill の地の文で言わず、`verify_signatures` の `verdict` を引用する
+   - 文書に追加する編集（注釈・メタデータ・しおり・添付など）は、`preserveSignatures: true` の
+     増分更新を第一候補にする。増分更新は既存のバイトを書き換えない（ISO 32000-2 §12.8.1 NOTE 1）。
+     ただし `SIGNED_PDF` の `next_actions` に `retry_with_preserveSignatures` が無いときは使えない
+     （writer v0.37.0 から。`/ByteRange` がどれもこのファイルに合わない = 署名の後で全体が書き直されている）
+   - 全体を書き直す編集（`allowBreakingSignatures: true`）では、`/ByteRange` が指すバイトが残らない。
+     利用者の明示了解を得てから付ける（勝手に付けない）
+   - **署名のある暗号化入力では、復号を次の手として出さない。** writer には暗号化されたまま署名の範囲を
+     残して編集する道が無く、復号はファイル全体の書き換えなので、復号した時点で `/ByteRange` が指す
+     バイトは残らない。編集を止め、利用者に (a) 読むだけなら元のファイルをそのまま reader・verify に
+     渡せること、(b) 復号すると上のとおりになること、を伝えて判断を任せる。復号のコマンドは勧めない
 6. **納品先**（出力フォルダーの中のファイル名。`outputFile` に渡す）と、**実行ログ**（JSONL）を残すか →
    [references/report-and-log.md](references/report-and-log.md)
 7. 再現性が要る（差分比較・キャッシュ）なら `SOURCE_DATE_EPOCH` の利用を提案する
@@ -277,14 +288,30 @@ create_*（tagged と pdfVersion はここで決める）
 4. **採点結果の `engine` を先に読む。** `verapdf` なら権威的結果、`native` なら
    検査サブセットに過ぎない（`compliant: null` は「適合」ではない）。
    native fallback だった場合、conformance 水準の判定は**保留**として扱う
-5. 署名済み入力を（了解の上で）編集した場合 → `verify_integrity` で「署名が無効化された」
-   ことを**意図どおり**と確認し、レポートに明記する
+5. 署名辞書のある入力を編集した場合 → 下の「署名辞書のある入力の編集」の 2 と 3 で、
+   編集の前（元のファイル）と後（出力）の `verify_signatures` の `verdict` を署名ごとに並べる
 6. **鍵を導けない暗号化文書**（利用者パスワード付き）の PDF/A 判定は、verify v0.35.0 から
    **エンジンにかかわらず `ENCRYPTED_PDF`**（`retryable: true`。`next_actions` が `password` を付けた
    `validate_conformance` の呼び直しを案内する）。違反の一覧は返らない。パスワードを知っていれば
    渡して測る。知らなければ PDF/A の判定は**未実施**と書く（「違反あり」とも「適合」とも書かない）。
    PDF/UA の判定はエラーにならず、構造の規則を「見ていない」と返す（`ua-no-encryption-barrier`
    だけは暗号化辞書から判定される）
+
+#### 署名辞書のある入力の編集（pdf-writer-mcp#45・pdf-publish-skill#6）
+
+writer の応答が言えるのは「増分更新は既存のバイトを書き換えない」と「`/ByteRange` がこのファイルの上で
+`/Contents` の前後を指しているか」（`detail.byteRanges`・`warnings`）までで、ダイジェストは計算しない。
+署名が残ったかどうかは、この手順で測る。
+
+1. **編集の前に、利用者が渡した元のファイル**へ `verify_signatures` を呼ぶ（途中で作ったコピーではなく）。
+   署名ごとの `verdict` を控える
+2. 編集する。`preserveSignatures: true` で通ったときは、成功の応答の `warnings` に
+   合わない配列（`doesNotFit`）・判定しなかった配列（`notChecked`）の件数が出ることがある。全件を Publish Report に写す
+3. **編集の後に、出力**へ `verify_signatures` を呼び、署名ごとに前と後の `verdict` を並べる
+4. `preserveSignatures: true` で編集したのに、**前が `VALID` で後が `VALID` でない署名**があれば、
+   その出力を納品物として渡さない。前後の結果を利用者に示して判断を仰ぐ
+5. 利用者が自分で復号したコピーを渡してきた場合も、前は**元の（暗号化された）ファイル**で測り、
+   後は出力で測って並べる（復号したコピーの時点で `verdict` が変わっていることがある）
 
 #### 測る flavour の決め方（writer v0.28.0〜）
 
