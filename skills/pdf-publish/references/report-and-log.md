@@ -34,11 +34,11 @@
 
   | 署名 | 前の verdict | 後の verdict | 編集の道 |
   |---|---|---|---|
-  | Signature1 | VALID | VALID | preserveSignatures（増分更新） |
-  | 文書タイムスタンプ | VALID | VALID | 同上 |
+  | Signature1 | valid | valid | preserveSignatures（増分更新） |
+  | 文書タイムスタンプ | valid | valid | 同上 |
 
   ※ 署名が有効かどうかは、この表の `verdict` を引用して書く。地の文で「署名を保持した」とは書かない。
-  `preserveSignatures` で前が VALID・後が VALID でない署名があれば、納品しない（SKILL.md の「署名辞書のある入力の編集」）
+  `preserveSignatures` で前が `valid`・後が `valid` でない署名があれば、納品しない（SKILL.md の「署名辞書のある入力の編集」）
 
 ## warnings（writer からの事実報告・全件）
 

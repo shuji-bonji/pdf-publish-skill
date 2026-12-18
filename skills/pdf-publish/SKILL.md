@@ -308,7 +308,7 @@ writer の応答が言えるのは「増分更新は既存のバイトを書き�
 2. 編集する。`preserveSignatures: true` で通ったときは、成功の応答の `warnings` に
    合わない配列（`doesNotFit`）・判定しなかった配列（`notChecked`）の件数が出ることがある。全件を Publish Report に写す
 3. **編集の後に、出力**へ `verify_signatures` を呼び、署名ごとに前と後の `verdict` を並べる
-4. `preserveSignatures: true` で編集したのに、**前が `VALID` で後が `VALID` でない署名**があれば、
+4. `preserveSignatures: true` で編集したのに、**前が `valid` で後が `valid` でない署名**があれば、
    その出力を納品物として渡さない。前後の結果を利用者に示して判断を仰ぐ
 5. 利用者が自分で復号したコピーを渡してきた場合も、前は**元の（暗号化された）ファイル**で測り、
    後は出力で測って並べる（復号したコピーの時点で `verdict` が変わっていることがある）
