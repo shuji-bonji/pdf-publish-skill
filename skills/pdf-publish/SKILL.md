@@ -30,6 +30,25 @@ PDF family の出力（納品）パイプラインを担う Skill。pdf-trust �
    適合させる道具ではない。**宣言を書いたら必ず対応する flavour を verify で測る**
    （測らないなら宣言も書かない）。「宣言 / 適合 / 検証は別物」
 
+## この Skill を開いたら必ず行うこと
+
+依頼が「フォームに値を入れるだけ」「ページを 1 枚消すだけ」のような小さな編集でも、次の 4 つは省かない（pdf-agent-stack#68）。
+
+1. Phase 0 で品質ゲートの水準（`none`・`readback`・`conformance`）を決める。利用者が水準を言わないときは、内容から推定した水準を伝えてから進める。
+2. 既存の PDF を編集するときは、writer を呼ぶ前に入力を `identify_conformance` で調べる。PDF/A・PDF/UA の宣言があれば、`validate_conformance` で入力の基準値も取る（Phase 1 の最後。Phase 3 の差分採点に使う）。
+3. 水準が `readback` 以上なら出力を読み戻す（Phase 2）。`conformance` なら、出力を `identify_conformance` と `validate_conformance` の両方で測る（Phase 3）。
+4. Publish Report を出す（Phase 5）。行わなかった段は「スキップ」と書き、理由を添える。
+
+### 依頼が主な用途から外れているとき
+
+| 依頼 | 残す手順 | 省いてよい手順 |
+|---|---|---|
+| フォームに値を入れる（`fill_form`） | 上の 1〜4。入力に宣言があれば、出力でも同じ flavour を測る | 新規生成（`create_*`）。違反が無ければ Phase 4 |
+| ページの結合・分割・削除・回転 | 上の 1〜4。結合・分割は構造木と宣言を運ばないので、出力の `output.declares` を Publish Report に書く（Phase 1） | 違反が無ければ Phase 4 |
+| 出力を作らない依頼（中身を読む、信用できるか確かめる、2 つの PDF の違いを調べる） | この Skill の対象ではない。読むなら pdf-read、真正性なら pdf-trust を使う | — |
+
+小さな編集の Publish Report は短くてよい。ただし Phase 5 の 1 に挙げた項目（成果物のパス、実行した操作、読み戻しの観測、宣言と採点、warnings）は省かない。
+
 ## 前提 MCP
 
 | MCP | 必須/任意 | 役割 |
