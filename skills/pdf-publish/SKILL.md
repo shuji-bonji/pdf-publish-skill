@@ -177,9 +177,11 @@ verify v0.20.0+ は全ツールの報告の先頭に `scope` を返す。**自�
      （writer v0.37.0 から。`/ByteRange` がどれもこのファイルに合わない = 署名の後で全体が書き直されている）
    - 全体を書き直す編集（`allowBreakingSignatures: true`）では、`/ByteRange` が指すバイトが残らない。
      利用者の明示了解を得てから付ける（勝手に付けない）
-   - **署名のある暗号化入力では、復号を次の手として出さない。** writer には暗号化されたまま署名の範囲を
-     残して編集する道が無く、復号はファイル全体の書き換えなので、復号した時点で `/ByteRange` が指す
-     バイトは残らない。編集を止め、利用者に (a) 読むだけなら元のファイルをそのまま reader・verify に
+   - **署名のある暗号化入力では、復号を次の手として出さない。** 復号はファイル全体の書き換えなので、
+     復号した時点で `/ByteRange` が指すバイトは残らない。writer v0.43.0 からは、`ENCRYPTED_PDF` の
+     `next_actions` に `retry_with_preserveSignatures` があれば、暗号化したまま増分更新で編集できる
+     （AES-256 の文書で、文書の `/P` が許す編集だけ。`ENCRYPTION_PERMISSION_DENIED` は再試行しない）。
+     その手が無いときは、編集を止め、利用者に (a) 読むだけなら元のファイルをそのまま reader・verify に
      渡せること、(b) 復号すると上のとおりになること、を伝えて判断を任せる。復号のコマンドは勧めない
 6. **納品先**（出力フォルダーの中のファイル名。`outputFile` に渡す）と、**実行ログ**（JSONL）を残すか →
    [references/report-and-log.md](references/report-and-log.md)
