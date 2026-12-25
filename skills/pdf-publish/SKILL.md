@@ -53,7 +53,7 @@ PDF family の出力（納品）パイプラインを担う Skill。pdf-trust �
 
 | MCP | 必須/任意 | 役割 |
 |---|---|---|
-| pdf-writer-mcp (v0.35.0+ / **v0.37.0+ 推奨**) | **必須** | 生成（Tier 0）・編集（Tier A/B）・PDF/UA 修復のすべて。**PDF/A-3b の器付け（`ensure_pdfa`）は v0.15.0 から・PDF/A-4 / -4f と PDF 2.0 出力は v0.16.0 から・`declarationRisks`（測ると落ちると分かっている宣言）は v0.17.0 から・`ensure_tagged` が成功時にも CLAIMS … NOT checked の warning を返すのは v0.21.1 から・生成 3 ツールの `drawTitle` は v0.23.0 から・PDF/UA を宣言した入力への `ensure_pdfa`（-4 / -4f）の拒否と、応答の `previousDeclaration`（`wasDeclared` を置き換えた）は v0.24.0 から・標準フォントで WinAnsiEncoding の字（`“` `—` `€` など）を受け付け、`FONT_REQUIRED`・`MISSING_GLYPH` が原因の字を `detail.characters` に返すのは v0.26.0 から・`tagged: true` と `pdfVersion: "2.0"` で PDF/UA-2 を書き、PDF/UA-2 の入力に `pdfa-4` を通すのは v0.27.0 から・全ツールの結果の `output`（出力の版と宣言）と `merge_pdfs` の `pdfVersion`、PDF 2.0 の入力への `pdfa-3b` の拒否は v0.28.0 から・PDF/UA-2 の文書に足す注釈とウィジェットの `/Contents` を条文に合わせたのは v0.28.1 から・読み書きするフォルダーの設定が必須になり、出力を `outputFile`（出力フォルダーからの相対名）で渡すのは v0.35.0 から（この Skill の手順はこの形でしか通らない）・`FILE_TOO_LARGE` の上限を `PDF_WRITER_MAX_FILE_SIZE_MB` で変えられ、`fill_form`・`tag_form_fields` の引数の誤りを `INVALID_ARGUMENT` で返すのは v0.36.0 から・署名辞書のある入力で `/ByteRange` の配置を数えて `detail.byteRanges` を返し、どの配列もファイルに合わない入力への `preserveSignatures` を断り、署名辞書のある暗号化入力に復号を案内しなくなったのは v0.37.0 から** |
+| pdf-writer-mcp (v0.35.0+ / **v0.43.0+ 推奨**) | **必須** | 生成（Tier 0）・編集（Tier A/B）・PDF/UA 修復のすべて。**PDF/A-3b の器付け（`ensure_pdfa`）は v0.15.0 から・PDF/A-4 / -4f と PDF 2.0 出力は v0.16.0 から・`declarationRisks`（測ると落ちると分かっている宣言）は v0.17.0 から・`ensure_tagged` が成功時にも CLAIMS … NOT checked の warning を返すのは v0.21.1 から・生成 3 ツールの `drawTitle` は v0.23.0 から・PDF/UA を宣言した入力への `ensure_pdfa`（-4 / -4f）の拒否と、応答の `previousDeclaration`（`wasDeclared` を置き換えた）は v0.24.0 から・標準フォントで WinAnsiEncoding の字（`“` `—` `€` など）を受け付け、`FONT_REQUIRED`・`MISSING_GLYPH` が原因の字を `detail.characters` に返すのは v0.26.0 から・`tagged: true` と `pdfVersion: "2.0"` で PDF/UA-2 を書き、PDF/UA-2 の入力に `pdfa-4` を通すのは v0.27.0 から・全ツールの結果の `output`（出力の版と宣言）と `merge_pdfs` の `pdfVersion`、PDF 2.0 の入力への `pdfa-3b` の拒否は v0.28.0 から・PDF/UA-2 の文書に足す注釈とウィジェットの `/Contents` を条文に合わせたのは v0.28.1 から・読み書きするフォルダーの設定が必須になり、出力を `outputFile`（出力フォルダーからの相対名）で渡すのは v0.35.0 から（この Skill の手順はこの形でしか通らない）・`FILE_TOO_LARGE` の上限を `PDF_WRITER_MAX_FILE_SIZE_MB` で変えられ、`fill_form`・`tag_form_fields` の引数の誤りを `INVALID_ARGUMENT` で返すのは v0.36.0 から・署名辞書のある入力で `/ByteRange` の配置を数えて `detail.byteRanges` を返し、どの配列もファイルに合わない入力への `preserveSignatures` を断り、署名辞書のある暗号化入力に復号を案内しなくなったのは v0.37.0 から・暗号化された文書に `preserveSignatures: true` で増分更新を書けるのと、`ENCRYPTION_PERMISSION_DENIED` は v0.43.0 から** |
 | pdf-verify-mcp (**v0.37.0+ 推奨**) | 品質ゲート案件では**必須** | identify_conformance / validate_conformance（veraPDF 委譲）/ verify_integrity。v0.20.0 から報告の先頭に `scope`（判定の射程）が入る。**v0.29.0 から `violations[]` は 200 件で切られる**（`violationsTruncated: { returned, total }` が付く）。違反の**数**は配列の長さではなく `failedRules` で取る（下記「差分採点」）。**v0.35.0 から、鍵を導けない暗号化文書の PDF/A 判定はエンジンにかかわらず `ENCRYPTED_PDF`**（v0.34.x までは veraPDF の無い環境で、読めなかった XMP・OutputIntent を違反として返していた）。**v0.36.0 から読むフォルダーの設定が必須**。**v0.37.0 から `FILE_TOO_LARGE` の上限を `PDF_VERIFY_MAX_FILE_SIZE_MB` で変えられ、`retryable: true` になる** |
 | pdf-reader-mcp (**v0.35.0+ 推奨**) | 推奨 | 読み戻し（テキスト抽出・論理順抽出・フォント・タグ・メタデータの観測）。**v0.14.0 から `read_text` / `extract_structured_text` の応答に `scope`（どこまで読んだか）が入り、行われなかった読みの項目は `null` になる** —— 読み戻せたかどうかはここで決まる。**v0.20.0 から `get_metadata` が XMP も読む**（PDF 2.0 の出力の題名・日付）。**v0.35.0 から読むフォルダーの設定が必須**（writer の出力フォルダーを reader の読むフォルダーに入れておく） |
 | pdf-spec-mcp | 任意 | 違反時の ISO 32000 / 14289 条項の根拠引用。**ISO 19005（PDF/A）は収録外**なので PDF/A の条文は引けない（T2） |
@@ -238,6 +238,10 @@ create_*（tagged と pdfVersion はここで決める）
 - **PDF/UA-2 の文書に `add_annotation` で `alt` を渡すと、`/Contents` にも同じ値が入る**（ISO 14289-2
   §8.9.4.2 が同じ値を求める。v0.28.1〜）。`contents` と `alt` を違う値で渡すと `INVALID_ARGUMENT` になる
   ので、PDF/UA-2 では 1 つの文を両方に使う
+- **PDF/UA-2 の文書に `attach_file` で添付するときは、`description` を必ず渡す**。渡さないと
+  veraPDF の PDF/UA-2 の規則 `8.14.1-1` で落ちる（writer v0.43.0・veraPDF 1.28.2 で実測。`description` を
+  渡すと通る）。writer は警告を出さないので、Phase 3 の採点まで気づけない。PDF/UA-1 の文書では、
+  `description` が無くてもこの規則は出ない
 - エラーが返ったら [references/error-codes.md](references/error-codes.md) の分岐に従う。
   ガード系（SIGNED_PDF / TAGGED_PDF）は**利用者に確認してから**解除フラグで再試行する
 - **前段が失敗したら、後段は「失敗」ではなく「スキップ」と記録する。** 直列化された操作は
@@ -276,9 +280,9 @@ create_*（tagged と pdfVersion はここで決める）
 読み戻したテキストを**入力と突き合わせる**こと。目視ではなく、少なくとも次を機械的に確認する:
 
 - 入力に含めた識別子・固有名詞・数値が読み戻しに残っているか
-  （実測: `create_markdown_pdf` は Markdown のインライン装飾記号を除去するため、
-  `snake_case` の `_` が消えて `identify_conformance` → `identifyconformance` になる。
-  **exit 0・warnings なし**で発生する）
+  （`create_markdown_pdf` は Markdown のインライン装飾記号を除去する。writer v0.14.0 までは、
+  語の中の `_` も消えて `identify_conformance` が `identifyconformance` になり、
+  **exit 0・warnings なし**だった。v0.14.1 で直っているが、記号を含む識別子は読み戻しで確かめる）
 - 段落・見出しの件数が入力と一致するか（欠落・重複の検出。実測: `drawTitle` を渡さずに、
   本文が `# 題名` で始まる Markdown を渡すと、`title` と本文の先頭見出しが両方 H1 になり
   `H1` が 2 つになる。Phase 0 の項目 3 のとおり `drawTitle: false` で防ぐ）
